@@ -12,11 +12,25 @@ import QRCode from "react-native-qrcode-svg";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import uuid from "react-native-uuid";
 import { api } from "../utils/api";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { Picker } from "@react-native-picker/picker";
 
 export default function GuruHomeScreen() {
+  const kelasOptions = [
+    "7A", "7B", "8A", "8B", "9A", "9B", "9C"
+  ];
+
+  const mapelOptions = [
+    "Matematika",
+    "Bahasa Indonesia",
+    "Bahasa Inggris",
+    "IPA",
+    "IPS",
+    "PAI"
+  ];
+
   const [namaGuru, setNamaGuru] = useState("");
   const [nidn, setNidn] = useState("");
   const [kelas, setKelas] = useState("");
@@ -28,6 +42,9 @@ export default function GuruHomeScreen() {
   const [qrValue, setQrValue] = useState(null);
   const [todayIzin, setTodayIzin] = useState([]);
   const [loadingToday, setLoadingToday] = useState(false);
+  const [showKelasPicker, setShowKelasPicker] = useState(false);
+  const [showMapelPicker, setShowMapelPicker] = useState(false);
+  const navigation = useNavigation();
   const isFocused = useIsFocused();
 
   useEffect(() => {
@@ -65,7 +82,11 @@ export default function GuruHomeScreen() {
     try {
       await api.post("/izin/approval", { id, action: "approve" });
       // Update status pada daftar Izin Hari Ini agar langsung berubah di UI
-      setTodayIzin((list) => list.map((item) => (item.id === id ? { ...item, status: "approved" } : item)));
+      setTodayIzin((list) =>
+        list.map((item) =>
+          item.id === id ? { ...item, status: "approved" } : item
+        )
+      );
       Alert.alert("Sukses", "Izin disetujui");
     } catch (e) {
       Alert.alert("Gagal", e?.response?.data?.error || e.message);
@@ -125,18 +146,65 @@ export default function GuruHomeScreen() {
       <Text style={styles.readonlyInput}>NIDN: {nidn}</Text>
       <Text style={styles.readonlyInput}>Nama: {namaGuru}</Text>
 
-      <TextInput
+      <TouchableOpacity
         style={styles.input}
-        placeholder="Kelas (contoh: 9A)"
-        value={kelas}
-        onChangeText={setKelas}
-      />
-      <TextInput
+        onPress={() => setShowKelasPicker(!showKelasPicker)}
+      >
+        <Text style={{ color: kelas ? "#000" : "#888", fontSize: 16 }}>
+          {kelas ? kelas : "Pilih Kelas"}
+        </Text>
+      </TouchableOpacity>
+      {showKelasPicker && (
+        <View style={styles.pickerContainer}>
+          <Picker
+            selectedValue={kelas}
+            onValueChange={(itemValue) => {
+              setKelas(itemValue);
+              setShowKelasPicker(false);
+            }}
+            mode="dropdown"
+          >
+            <Picker.Item label="Pilih Kelas" value="" />
+            {kelasOptions.map((option) => (
+              <Picker.Item
+                key={option}
+                label={option}
+                value={option}
+              />
+            ))}
+          </Picker>
+        </View>
+      )}
+
+      <TouchableOpacity
         style={styles.input}
-        placeholder="Mata Pelajaran"
-        value={mapel}
-        onChangeText={setMapel}
-      />
+        onPress={() => setShowMapelPicker(!showMapelPicker)}
+      >
+        <Text style={{ color: mapel ? "#000" : "#888", fontSize: 16 }}>
+          {mapel ? mapel : "Pilih Mata Pelajaran"}
+        </Text>
+      </TouchableOpacity>
+      {showMapelPicker && (
+        <View style={styles.pickerContainer}>
+          <Picker
+            selectedValue={mapel}
+            onValueChange={(itemValue) => {
+              setMapel(itemValue);
+              setShowMapelPicker(false);
+            }}
+            mode="dropdown"
+          >
+            <Picker.Item label="Pilih Mata Pelajaran" value="" />
+            {mapelOptions.map((option) => (
+              <Picker.Item
+                key={option}
+                label={option}
+                value={option}
+              />
+            ))}
+          </Picker>
+        </View>
+      )}
 
       <TouchableOpacity
         style={styles.input}
@@ -172,6 +240,13 @@ export default function GuruHomeScreen() {
         <Text style={styles.buttonText}>Buat QR Code</Text>
       </TouchableOpacity>
 
+      <TouchableOpacity
+        style={[styles.button, { backgroundColor: "#1976d2", marginTop: 15 }]}
+        onPress={() => navigation.navigate("DisciplinePrediction")}
+      >
+        <Text style={styles.buttonText}>Prediksi Kedisiplinan</Text>
+      </TouchableOpacity>
+
       {qrValue && (
         <View style={styles.qrContainer}>
           <Text style={styles.qrText}>QR Code berhasil dibuat:</Text>
@@ -182,24 +257,45 @@ export default function GuruHomeScreen() {
 
       {/* Izin Hari Ini */}
       <View style={styles.izinCard}>
-        <Text style={styles.header}>Izin Hari Ini {loadingToday ? "(memuat...)" : ""}</Text>
+        <Text style={styles.header}>
+          Izin Hari Ini {loadingToday ? "(memuat...)" : ""}
+        </Text>
         {todayIzin.length === 0 ? (
-          <Text style={{ color: "#555" }}>Belum ada pengajuan izin hari ini coba lagi.</Text>
+          <Text style={{ color: "#555" }}>
+            Belum ada pengajuan izin hari ini coba lagi.
+          </Text>
         ) : (
           todayIzin.map((item) => (
             <View key={item.id} style={styles.izinRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.izinNama}>{item.nama} ({item.nisn})</Text>
-                <Text style={styles.izinSub}>{item.kelas} • {item.tanggal?.slice(0,10)}</Text>
+                <Text style={styles.izinNama}>
+                  {item.nama} ({item.nisn})
+                </Text>
+                <Text style={styles.izinSub}>
+                  {item.kelas} • {item.tanggal?.slice(0, 10)}
+                </Text>
                 <Text style={styles.izinAlasan}>Alasan: {item.alasan}</Text>
               </View>
-              {item.status === 'pending' ? (
-                <TouchableOpacity style={styles.approveBtn} onPress={() => approveIzin(item.id)}>
-                  <Text style={{ color: "#fff", fontWeight: "bold" }}>Accept</Text>
+              {item.status === "pending" ? (
+                <TouchableOpacity
+                  style={styles.approveBtn}
+                  onPress={() => approveIzin(item.id)}
+                >
+                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                    Accept
+                  </Text>
                 </TouchableOpacity>
               ) : (
                 <View style={styles.statusChip(item.status)}>
-                  <Text style={{ color: '#fff', fontWeight: 'bold', textTransform: 'capitalize' }}>{item.status}</Text>
+                  <Text
+                    style={{
+                      color: "#fff",
+                      fontWeight: "bold",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {item.status}
+                  </Text>
                 </View>
               )}
             </View>
@@ -242,6 +338,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     justifyContent: "center",
   },
+  pickerContainer: {
+    width: "100%",
+    maxHeight: 150,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 10,
+    backgroundColor: "#fff",
+    marginBottom: 15,
+    zIndex: 1,
+  },
   button: {
     backgroundColor: "#2e7d32",
     paddingVertical: 12,
@@ -260,15 +366,37 @@ const styles = StyleSheet.create({
   },
   qrText: { fontSize: 16, marginBottom: 10 },
   qrId: { marginTop: 10, fontSize: 14, color: "#555" },
-  izinCard: { marginTop: 24, backgroundColor: "#fff", borderRadius: 12, padding: 16, width: "100%" },
-  izinRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, borderBottomWidth: 1, borderColor: "#eee" },
+  izinCard: {
+    marginTop: 24,
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 16,
+    width: "100%",
+  },
+  izinRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: "#eee",
+  },
   izinNama: { fontWeight: "bold", color: "#333" },
   izinSub: { color: "#666", fontSize: 12, marginTop: 2 },
   izinAlasan: { color: "#444", marginTop: 4 },
-  approveBtn: { backgroundColor: "#2e7d32", paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, marginLeft: 10 },
+  approveBtn: {
+    backgroundColor: "#2e7d32",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginLeft: 10,
+  },
   statusChip: (status) => ({
     backgroundColor:
-      status === 'approved' ? '#2e7d32' : status === 'rejected' ? '#c62828' : '#f9a825',
+      status === "approved"
+        ? "#2e7d32"
+        : status === "rejected"
+        ? "#c62828"
+        : "#f9a825",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,

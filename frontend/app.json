@@ -19,19 +19,30 @@
       }
     },
     "android": {
-      "permissions": ["CAMERA"],
+      "permissions": [
+        "CAMERA",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "package": "com.azral.absensiqr"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-camera",
-      "expo-barcode-scanner"
-    ]
+      "expo-barcode-scanner",
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "dbe89c30-51a7-43ce-b47d-97e6ee5f5f98"
+      }
+    }
   }
 }

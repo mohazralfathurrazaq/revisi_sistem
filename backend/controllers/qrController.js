@@ -24,10 +24,9 @@ exports.generateQR = (req, res) => {
     // Simpan tanggal sesuai WIB
     const tanggalWIB = moment(tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD");
 
-    // Expired 1 jam dari sekarang, WIB
-    const expiredWIB = moment()
-      .tz("Asia/Jakarta")
-      .add(1, "hour")
+    // Expired = tanggal + jam_akhir (akhir sesi)
+    let expiredWIB = moment
+      .tz(`${tanggalWIB} ${jam_akhir}`, "YYYY-MM-DD HH:mm:ss", "Asia/Jakarta")
       .format("YYYY-MM-DD HH:mm:ss");
 
     insertQRData(
@@ -62,7 +61,9 @@ exports.getAllQRData = (req, res) => {
   getAllQR((err, data) => {
     if (err) {
       console.error("DB Error:", err);
-      return res.status(500).json({ error: "Gagal mengambil data QR dari database" });
+      return res
+        .status(500)
+        .json({ error: "Gagal mengambil data QR dari database" });
     }
     res.json(data);
   });

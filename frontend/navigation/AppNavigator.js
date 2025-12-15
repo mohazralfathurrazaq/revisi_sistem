@@ -8,6 +8,7 @@ import ScanScreen from "../screens/ScanScreen";
 import HomeGuru from "../screens/GuruHome";
 import RegisterGuruScreen from "../screens/registerGuru";
 import IzinScreen from "../screens/IzinScreen";
+import DisciplinePredictionScreen from "../screens/DisciplinePredictionScreen";
 
 const Stack = createStackNavigator();
 
@@ -26,6 +27,7 @@ export default function AppNavigator() {
         <Stack.Screen name="Izin" component={IzinScreen} />
         <Stack.Screen name="HomeGuru" component={HomeGuru} />
         <Stack.Screen name="RegisterGuru" component={RegisterGuruScreen} />
+        <Stack.Screen name="DisciplinePrediction" component={DisciplinePredictionScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

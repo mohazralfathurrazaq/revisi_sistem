@@ -12,7 +12,7 @@ export default function HomeScreen({ navigation, route }) {
     <View style={styles.container}>
       {/* Foto Profil */}
       <Image
-        source={require("../assets/suzuran.jpeg")}
+        source={require("../assets/ajayyyy.jpg")}
         style={styles.profileImage}
       />
 
@@ -38,7 +38,10 @@ export default function HomeScreen({ navigation, route }) {
 
       {/* Tombol Izin */}
       <TouchableOpacity
-        style={[styles.absenButton, { marginTop: 12, backgroundColor: "#1976d2" }]}
+        style={[
+          styles.absenButton,
+          { marginTop: 12, backgroundColor: "#1976d2" },
+        ]}
         onPress={() => navigation.navigate("Izin")}
       >
         <Text style={styles.absenText}>Ajukan Izin</Text>

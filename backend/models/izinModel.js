@@ -18,7 +18,7 @@ exports.addIzin = (izin, callback) => {
       izin.tanggal,
       izin.alasan,
       izin.bukti_path || null,
-      izin.status || 'pending',
+      izin.status || "pending",
     ],
     callback
   );
@@ -53,7 +53,9 @@ exports.hasApprovedIzin = (nisn, tanggal, callback) => {
 exports.getPendingTodayByKelas = (kelas, callback) => {
   const query = `
     SELECT * FROM izin
-    WHERE status = 'pending' AND tanggal = CURDATE() ${kelas ? 'AND kelas = ?' : ''}
+    WHERE status = 'pending' AND tanggal = CURDATE() ${
+      kelas ? "AND kelas = ?" : ""
+    }
     ORDER BY created_at DESC
   `;
   const params = kelas ? [kelas] : [];
@@ -63,7 +65,7 @@ exports.getPendingTodayByKelas = (kelas, callback) => {
 exports.getTodayByKelas = (kelas, callback) => {
   const query = `
     SELECT * FROM izin
-    WHERE tanggal = CURDATE() ${kelas ? 'AND kelas = ?' : ''}
+    WHERE tanggal = CURDATE() ${kelas ? "AND kelas = ?" : ""}
     ORDER BY created_at DESC
   `;
   const params = kelas ? [kelas] : [];
@@ -75,4 +77,15 @@ exports.updateStatus = (id, status, callback) => {
   db.query(query, [status, id], callback);
 };
 
-
+// Ambil izin approved untuk nisn & tanggal
+exports.getApprovedIzin = (nisn, tanggal, callback) => {
+  const query = `
+    SELECT * FROM izin
+    WHERE nisn = ? AND tanggal = ? AND status = 'approved'
+    LIMIT 1
+  `;
+  db.query(query, [nisn, tanggal], (err, results) => {
+    if (err) return callback(err, null);
+    callback(null, results.length > 0 ? results[0] : null);
+  });
+};

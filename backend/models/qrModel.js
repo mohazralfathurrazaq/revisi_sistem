@@ -19,6 +19,19 @@ const insertQRData = (
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
   `;
 
+  // Pastikan expired adalah string DATETIME (YYYY-MM-DD HH:mm:ss)
+  let expiredValue = expired;
+  if (typeof expired === "number") {
+    // Jika expired dalam ms, konversi ke DATETIME
+    expiredValue = new Date(expired)
+      .toISOString()
+      .slice(0, 19)
+      .replace("T", " ");
+  } else if (typeof expired === "string" && expired.length <= 4) {
+    // Jika expired hanya tahun, ganti dengan tanggal default kadaluarsa
+    expiredValue = "2000-01-01 00:00:00";
+  }
+
   db.query(
     query,
     [
@@ -30,7 +43,7 @@ const insertQRData = (
       tanggal,
       jam_awal,
       jam_akhir,
-      expired,
+      expiredValue,
     ],
     callback
   );

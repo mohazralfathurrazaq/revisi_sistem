@@ -1,4 +1,4 @@
-const attendanceModel = require('../models/attendanceModel');
+const attendanceModel = require("../models/attendanceModel");
 
 exports.getRekapByKelas = (req, res) => {
   const { kelas } = req.params;
