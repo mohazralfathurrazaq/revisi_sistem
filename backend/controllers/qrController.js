@@ -68,3 +68,59 @@ exports.getAllQRData = (req, res) => {
     res.json(data);
   });
 };
+
+// backend/controllers/qrController.js
+const qrModel = require("../models/qrModel");
+const moment = require("moment-timezone");
+
+exports.getAllQR = (req, res) => {
+  qrModel.getAllQR((err, rows) => {
+    if (err) return res.status(500).json({ error: "DB error" });
+    res.json(rows);
+  });
+};
+
+exports.getQRById = (req, res) => {
+  qrModel.getQRById(req.params.id, (err, row) => {
+    if (!row) return res.status(404).json({ error: "QR tidak ditemukan" });
+    res.json(row);
+  });
+};
+
+exports.createQR = (req, res) => {
+  const { nidn, nama, kelas, mapel, jam_awal, jam_akhir } = req.body;
+  const qr_id = uuidv4();
+  const tanggal = moment().tz("Asia/Jakarta").format("YYYY-MM-DD");
+
+  qrModel.insertQRData(
+    qr_id,
+    nidn,
+    nama,
+    kelas,
+    mapel,
+    tanggal,
+    jam_awal,
+    jam_akhir,
+    jam_akhir,
+    (err) => {
+      if (err) return res.status(500).json({ error: "Gagal generate QR" });
+      res.json({ status: "success", qr_code_id: qr_id });
+    }
+  );
+};
+
+exports.updateQR = (req, res) => {
+  // update sesuai kebutuhan (opsional)
+  res.json({ message: "update QR (opsional sesuai kebutuhan)" });
+};
+
+exports.deleteQR = (req, res) => {
+  db.query(
+    "DELETE FROM qr_codes WHERE qr_code_id=?",
+    [req.params.id],
+    (err) => {
+      if (err) return res.status(500).json({ error: "Gagal hapus QR" });
+      res.json({ status: "success", message: "QR dihapus" });
+    }
+  );
+};

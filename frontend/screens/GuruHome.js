@@ -18,9 +18,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { Picker } from "@react-native-picker/picker";
 
 export default function GuruHomeScreen() {
-  const kelasOptions = [
-    "7A", "7B", "8A", "8B", "9A", "9B", "9C"
-  ];
+  const kelasOptions = ["9A", "9B", "9C"];
 
   const mapelOptions = [
     "Matematika",
@@ -28,7 +26,14 @@ export default function GuruHomeScreen() {
     "Bahasa Inggris",
     "IPA",
     "IPS",
-    "PAI"
+    "PAI",
+    "SBK",
+    "Seni Budaya",
+    "PJOK",
+    "TIK",
+    "Bahasa Sunda",
+    "Bahasa Arab",
+    "PPKN",
   ];
 
   const [namaGuru, setNamaGuru] = useState("");
@@ -143,166 +148,159 @@ export default function GuruHomeScreen() {
     >
       <Text style={styles.header}>Generate QR Code Presensi</Text>
 
-      <Text style={styles.readonlyInput}>NIDN: {nidn}</Text>
-      <Text style={styles.readonlyInput}>Nama: {namaGuru}</Text>
+        <Text style={styles.readonlyInput}>NIDN: {nidn}</Text>
+        <Text style={styles.readonlyInput}>Nama: {namaGuru}</Text>
 
-      <TouchableOpacity
-        style={styles.input}
-        onPress={() => setShowKelasPicker(!showKelasPicker)}
-      >
-        <Text style={{ color: kelas ? "#000" : "#888", fontSize: 16 }}>
-          {kelas ? kelas : "Pilih Kelas"}
-        </Text>
-      </TouchableOpacity>
-      {showKelasPicker && (
-        <View style={styles.pickerContainer}>
-          <Picker
-            selectedValue={kelas}
-            onValueChange={(itemValue) => {
-              setKelas(itemValue);
-              setShowKelasPicker(false);
-            }}
-            mode="dropdown"
-          >
-            <Picker.Item label="Pilih Kelas" value="" />
-            {kelasOptions.map((option) => (
-              <Picker.Item
-                key={option}
-                label={option}
-                value={option}
-              />
-            ))}
-          </Picker>
-        </View>
-      )}
-
-      <TouchableOpacity
-        style={styles.input}
-        onPress={() => setShowMapelPicker(!showMapelPicker)}
-      >
-        <Text style={{ color: mapel ? "#000" : "#888", fontSize: 16 }}>
-          {mapel ? mapel : "Pilih Mata Pelajaran"}
-        </Text>
-      </TouchableOpacity>
-      {showMapelPicker && (
-        <View style={styles.pickerContainer}>
-          <Picker
-            selectedValue={mapel}
-            onValueChange={(itemValue) => {
-              setMapel(itemValue);
-              setShowMapelPicker(false);
-            }}
-            mode="dropdown"
-          >
-            <Picker.Item label="Pilih Mata Pelajaran" value="" />
-            {mapelOptions.map((option) => (
-              <Picker.Item
-                key={option}
-                label={option}
-                value={option}
-              />
-            ))}
-          </Picker>
-        </View>
-      )}
-
-      <TouchableOpacity
-        style={styles.input}
-        onPress={() => setShowDatePicker(true)}
-      >
-        <Text style={{ color: "#000", fontSize: 16 }}>
-          {tanggal.toISOString().split("T")[0]}
-        </Text>
-      </TouchableOpacity>
-      {showDatePicker && (
-        <DateTimePicker
-          value={tanggal}
-          mode="date"
-          display="default"
-          onChange={handleDateChange}
-        />
-      )}
-
-      <TextInput
-        style={styles.input}
-        placeholder="Jam Pelajaran Awal (08:00)"
-        value={jamAwal}
-        onChangeText={setJamAwal}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Jam Pelajaran Akhir (09:30)"
-        value={jamAkhir}
-        onChangeText={setJamAkhir}
-      />
-
-      <TouchableOpacity style={styles.button} onPress={handleGenerateQR}>
-        <Text style={styles.buttonText}>Buat QR Code</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.button, { backgroundColor: "#1976d2", marginTop: 15 }]}
-        onPress={() => navigation.navigate("DisciplinePrediction")}
-      >
-        <Text style={styles.buttonText}>Prediksi Kedisiplinan</Text>
-      </TouchableOpacity>
-
-      {qrValue && (
-        <View style={styles.qrContainer}>
-          <Text style={styles.qrText}>QR Code berhasil dibuat:</Text>
-          <QRCode value={qrValue} size={220} />
-          <Text style={styles.qrId}>ID: {qrValue}</Text>
-        </View>
-      )}
-
-      {/* Izin Hari Ini */}
-      <View style={styles.izinCard}>
-        <Text style={styles.header}>
-          Izin Hari Ini {loadingToday ? "(memuat...)" : ""}
-        </Text>
-        {todayIzin.length === 0 ? (
-          <Text style={{ color: "#555" }}>
-            Belum ada pengajuan izin hari ini coba lagi.
+        <TouchableOpacity
+          style={styles.input}
+          onPress={() => setShowKelasPicker(!showKelasPicker)}
+        >
+          <Text style={{ color: kelas ? "#000" : "#888", fontSize: 16 }}>
+            {kelas ? kelas : "Pilih Kelas"}
           </Text>
-        ) : (
-          todayIzin.map((item) => (
-            <View key={item.id} style={styles.izinRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.izinNama}>
-                  {item.nama} ({item.nisn})
-                </Text>
-                <Text style={styles.izinSub}>
-                  {item.kelas} • {item.tanggal?.slice(0, 10)}
-                </Text>
-                <Text style={styles.izinAlasan}>Alasan: {item.alasan}</Text>
-              </View>
-              {item.status === "pending" ? (
-                <TouchableOpacity
-                  style={styles.approveBtn}
-                  onPress={() => approveIzin(item.id)}
-                >
-                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
-                    Accept
-                  </Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.statusChip(item.status)}>
-                  <Text
-                    style={{
-                      color: "#fff",
-                      fontWeight: "bold",
-                      textTransform: "capitalize",
-                    }}
-                  >
-                    {item.status}
-                  </Text>
-                </View>
-              )}
-            </View>
-          ))
+        </TouchableOpacity>
+        {showKelasPicker && (
+          <View style={styles.pickerContainer}>
+            <Picker
+              selectedValue={kelas}
+              onValueChange={(itemValue) => {
+                setKelas(itemValue);
+                setShowKelasPicker(false);
+              }}
+              mode="dropdown"
+            >
+              <Picker.Item label="Pilih Kelas" value="" />
+              {kelasOptions.map((option) => (
+                <Picker.Item key={option} label={option} value={option} />
+              ))}
+            </Picker>
+          </View>
         )}
-      </View>
-    </KeyboardAwareScrollView>
+
+        <TouchableOpacity
+          style={styles.input}
+          onPress={() => setShowMapelPicker(!showMapelPicker)}
+        >
+          <Text style={{ color: mapel ? "#000" : "#888", fontSize: 16 }}>
+            {mapel ? mapel : "Pilih Mata Pelajaran"}
+          </Text>
+        </TouchableOpacity>
+        {showMapelPicker && (
+          <View style={styles.pickerContainer}>
+            <Picker
+              selectedValue={mapel}
+              onValueChange={(itemValue) => {
+                setMapel(itemValue);
+                setShowMapelPicker(false);
+              }}
+              mode="dropdown"
+            >
+              <Picker.Item label="Pilih Mata Pelajaran" value="" />
+              {mapelOptions.map((option) => (
+                <Picker.Item key={option} label={option} value={option} />
+              ))}
+            </Picker>
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={styles.input}
+          onPress={() => setShowDatePicker(true)}
+        >
+          <Text style={{ color: "#000", fontSize: 16 }}>
+            {tanggal.toISOString().split("T")[0]}
+          </Text>
+        </TouchableOpacity>
+        {showDatePicker && (
+          <DateTimePicker
+            value={tanggal}
+            mode="date"
+            display="default"
+            onChange={handleDateChange}
+          />
+        )}
+
+        <TextInput
+          style={styles.input}
+          placeholder="Jam Pelajaran Awal (08:00)"
+          value={jamAwal}
+          onChangeText={setJamAwal}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Jam Pelajaran Akhir (09:30)"
+          value={jamAkhir}
+          onChangeText={setJamAkhir}
+        />
+
+        <TouchableOpacity style={styles.button} onPress={handleGenerateQR}>
+          <Text style={styles.buttonText}>Buat QR Code</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.button, { backgroundColor: "#1976d2", marginTop: 15 }]}
+          onPress={() => navigation.navigate("DisciplinePrediction")}
+        >
+          <Text style={styles.buttonText}>Prediksi Kedisiplinan</Text>
+        </TouchableOpacity>
+
+        {qrValue && (
+          <View style={styles.qrContainer}>
+            <Text style={styles.qrText}>QR Code berhasil dibuat:</Text>
+            <QRCode value={qrValue} size={220} />
+            <Text style={styles.qrId}>ID: {qrValue}</Text>
+          </View>
+        )}
+
+        {/* Izin Hari Ini */}
+        <View style={styles.izinCard}>
+          <Text style={styles.header}>
+            Izin Hari Ini {loadingToday ? "(memuat...)" : ""}
+          </Text>
+          {todayIzin.length === 0 ? (
+            <Text style={{ color: "#555" }}>
+              Belum ada pengajuan izin hari ini coba lagi.
+            </Text>
+          ) : (
+            todayIzin.map((item) => (
+              <View key={item.id} style={styles.izinRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.izinNama}>
+                    {item.nama} ({item.nisn})
+                  </Text>
+                  <Text style={styles.izinSub}>
+                    {item.kelas} • {item.tanggal?.slice(0, 10)}
+                  </Text>
+                  <Text style={styles.izinAlasan}>Alasan: {item.alasan}</Text>
+                </View>
+                {item.status === "pending" ? (
+                  <TouchableOpacity
+                    style={styles.approveBtn}
+                    onPress={() => approveIzin(item.id)}
+                  >
+                    <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                      Accept
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.statusChip(item.status)}>
+                    <Text
+                      style={{
+                        color: "#fff",
+                        fontWeight: "bold",
+                        textTransform: "capitalize",
+                      }}
+                    >
+                      {item.status}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            ))
+          )}
+        </View>
+
+      </KeyboardAwareScrollView>
   );
 }
 
@@ -401,4 +399,88 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 8,
   }),
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    width: "100%",
+    paddingHorizontal: 15,
+    paddingTop: 10,
+    paddingBottom: 5,
+    backgroundColor: "#f0f4f7",
+  },
+  menuButton: {
+    marginRight: 15,
+    padding: 5,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#2e7d32",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "flex-end",
+  },
+  dashboardContainer: {
+    height: "80%",
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+  },
+  dashboardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  dashboardTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#2e7d32",
+  },
+  closeButton: {
+    padding: 5,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: "#666",
+  },
+  dashboardScrollView: {
+    flex: 1,
+  },
+  dataSection: {
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#2e7d32",
+    marginBottom: 10,
+    paddingBottom: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  dataList: {
+    maxHeight: 200,
+  },
+  dataItem: {
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#eee",
+    borderRadius: 5,
+    marginBottom: 8,
+    backgroundColor: "#f9f9f9",
+  },
 });

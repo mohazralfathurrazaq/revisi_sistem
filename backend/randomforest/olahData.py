@@ -1,80 +1,118 @@
 import pandas as pd
 
-# === 1. Baca file dan ambil Sheet7 ===
-file_path = "REKAP KEHADIRAN.xlsx"   # sesuaikan dengan lokasi file kamu
-df = pd.read_excel(file_path, sheet_name="Sheet7", header=4)
+# =========================
+# 1. BACA EXCEL TANPA HEADER
+# =========================
+df_raw = pd.read_excel("Data Absensi Siswa Kelas 9A.xlsx", header=None)
 
-# === 2. Bersihkan data ===
-# Buang baris kosong & ambil hanya yang ada Nama Siswa
-df = df.dropna(subset=["Nama Siswa"]).reset_index(drop=True)
+# =========================
+# 2. CARI BARIS HEADER PERTAMA
+# =========================
+header_row = None
+for i in range(len(df_raw)):
+    if df_raw.iloc[i].astype(str).str.contains("Nama", case=False).any():
+        header_row = i
+        break
 
-# Buang baris yang isinya "Tahun" di kolom Tahun (header duplikat)
-df = df[df["Tahun"] != "Tahun"]
+if header_row is None:
+    raise Exception("Header utama tidak ditemukan")
 
-# Pastikan kolom Tahun berupa angka
-df["Tahun"] = pd.to_numeric(df["Tahun"], errors="coerce")
+# =========================
+# 3. GABUNG 2 BARIS HEADER
+# =========================
+header1 = df_raw.iloc[header_row].fillna("")
+header2 = df_raw.iloc[header_row + 1].fillna("")
 
-# === 3. Mapping nama bulan ===
-bulan_mapping = {
-    "JUL": "Juli",
-    "AGS": "Agustus",
-    "SEPT": "September",
-    "OKT": "Oktober",
-    "NOV": "November",
-    "DES": "Desember",
-    "JAN": "Januari",
-    "FEB": "Februari",
-    "MAR": "Maret",
-    "APR": "April",
-    "MEI": "Mei",
-    "JUN": "Juni"
-}
+columns = []
+for h1, h2 in zip(header1, header2):
+    if h2 != "":
+        columns.append(str(h2).strip())
+    else:
+        columns.append(str(h1).strip())
 
-# === 4. Ambil kolom bulan ===
-data_list = []
-for kode, nama_bulan in bulan_mapping.items():
-    if kode in df.columns:
-        s_col = kode
-        i_col = df.columns[df.columns.get_loc(kode)+1]
-        a_col = df.columns[df.columns.get_loc(kode)+2]
-        
-        for _, row in df.iterrows():
-            nama = row["Nama Siswa"]
-            tahun = int(row["Tahun"]) if pd.notna(row["Tahun"]) else None
-            sakit = int(row[s_col]) if pd.notna(row[s_col]) else 0
-            izin = int(row[i_col]) if pd.notna(row[i_col]) else 0
-            alfa = int(row[a_col]) if pd.notna(row[a_col]) else 0
+# =========================
+# 4. DATA UTAMA
+# =========================
+df = df_raw.iloc[header_row + 2:].copy()
+df.columns = columns
 
-            # Hitung total hari (misalnya 24 hari efektif per bulan)
-            total_hari = 24
-            hadir = total_hari - (sakit + izin + alfa)
-            persentase = round((hadir / total_hari) * 100, 2) if total_hari > 0 else 0
+# =========================
+# 5. BERSIHKAN KOLOM
+# =========================
+df = df.loc[:, ~df.columns.str.contains("unnamed", case=False)]
+df = df.loc[:, df.columns != ""]
 
-            # Label kedisiplinan
-            if persentase <= 50:
-                label = "Rendah"
-            elif persentase <= 80:
-                label = "Sedang"
-            else:
-                label = "Tinggi"
+print("Kolom valid:")
+print(df.columns.tolist())
 
-            data_list.append({
-                "Nama": nama,
-                "Tahun": tahun,
-                "Bulan": nama_bulan,
-                "Jumlah Hadir": hadir,          # ✅ Tambahan kolom hadir
-                "Jumlah Sakit": sakit,
-                "Jumlah Izin": izin,
-                "Jumlah Alfa": alfa,
-                "Persentase Disiplin": persentase,
-                "Label": label
-            })
+# =========================
+# 6. RENAME KOLOM UTAMA
+# =========================
+df = df.rename(columns={
+    "Nama Siswa": "nama",
+    "Bulan": "bulan",
+    "Tahun": "tahun"
+})
 
-# === 5. Buat DataFrame akhir ===
-df_final = pd.DataFrame(data_list)
+df = df.dropna(subset=["nama"]).reset_index(drop=True)
 
-# Simpan ke Excel / CSV
-df_final.to_excel("dataset_absensi.xlsx", index=False)
-df_final.to_csv("dataset_absensi.csv", index=False)
+# =========================
+# 7. PASTIKAN KOLOM H I A ADA
+# =========================
+for col in ["H", "I", "A"]:
+    if col not in df.columns:
+        df[col] = 0
 
-print(df_final.head(20))
+df["hadir"] = pd.to_numeric(df["H"], errors="coerce").fillna(0)
+df["izin"]  = pd.to_numeric(df["I"], errors="coerce").fillna(0)
+df["alfa"]  = pd.to_numeric(df["A"], errors="coerce").fillna(0)
+
+# =========================
+# 8. LOG VALIDASI (PENTING)
+# =========================
+print("\n=== CEK NILAI ABSENSI ===")
+print(df[["hadir", "izin", "alfa"]].head(10))
+
+# =========================
+# 9. HITUNG PERSENTASE
+# =========================
+df["total_hari"] = df["hadir"] + df["izin"] + df["alfa"]
+
+df["persentase"] = (
+    df["hadir"] / df["total_hari"] * 100
+).fillna(0).round(2)
+
+# =========================
+# 10. LABEL
+# =========================
+def label_disiplin(p):
+    if p >= 80:
+        return "Tinggi"
+    elif p >= 60:
+        return "Sedang"
+    else:
+        return "Rendah"
+
+df["label"] = df["persentase"].apply(label_disiplin)
+
+# =========================
+# 11. DATASET FINAL
+# =========================
+df_final = df[[
+    "nama",
+    "bulan",
+    "tahun",
+    "hadir",
+    "izin",
+    "alfa",
+    "persentase",
+    "label"
+]]
+
+df_final.to_excel("dataset_absensi_final.xlsx", index=False)
+
+print("\n=== DATASET BERHASIL DIBUAT ===")
+print(df_final.head())
+
+print("\nDistribusi label:")
+print(df_final["label"].value_counts())
